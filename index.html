@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเช็คขาด-ขอออกก่อนเวลาในโรงเรียน</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-indigo-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <!-- Logo Icon -->
+                <div class="p-2 bg-indigo-700 rounded-lg">
+                    <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">Smart School Guard</h1>
+                    <p class="text-xs text-indigo-200">ระบบเช็คขาดและขอออกนอกโรงเรียน</p>
+                </div>
+            </div>
+            
+            <!-- Quick Simulator Control -->
+            <div class="flex items-center space-x-2 bg-indigo-800 p-1.5 rounded-xl border border-indigo-700">
+                <span class="text-xs text-indigo-300 px-2 font-medium hidden md:inline">สลับสิทธิ์การใช้งาน:</span>
+                <select id="roleSelector" onchange="switchRole(this.value)" class="bg-indigo-950 text-white text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium cursor-pointer">
+                    <option value="teacher">👨‍🏫 ครู / ฝ่ายปกครอง</option>
+                    <option value="parent">👪 ผู้ปกครอง</option>
+                    <option value="student">🎒 นักเรียน (นายกิตติพงษ์)</option>
+                    <option value="security">👮 รปภ. หน้าประตู</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Dashboard Alert Message / Notification Toast -->
+        <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+        <!-- Role Identity Badge & Intro -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center space-x-4">
+                <div id="roleIconContainer" class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl">
+                    <!-- Dynamic Icon -->
+                </div>
+                <div>
+                    <span id="roleLabel" class="text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider"></span>
+                    <h2 id="roleTitle" class="text-xl font-bold text-slate-800 mt-1"></h2>
+                    <p id="roleDesc" class="text-sm text-slate-500"></p>
+                </div>
+            </div>
+            <div class="flex gap-2 text-xs">
+                <button onclick="resetMockData()" class="px-3 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition font-medium">
+                    🔄 รีเซ็ตข้อมูลเริ่มต้น
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== TEACHER VIEW ==================== -->
+        <div id="view-teacher" class="space-y-8 hidden">
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-xs flex items-center space-x-4">
+                    <div class="p-3 bg-indigo-50 text-indigo-600 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">นักเรียนในห้องทั้งหมด</p>
+                        <h4 class="text-xl font-bold text-slate-800">5 คน</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-xs flex items-center space-x-4">
+                    <div class="p-3 bg-red-50 text-red-600 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">ขาดเรียนวันนี้</p>
+                        <h4 id="statAbsent" class="text-xl font-bold text-red-600">0 คน</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-xs flex items-center space-x-4">
+                    <div class="p-3 bg-amber-50 text-amber-600 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">มาสายวันนี้</p>
+                        <h4 id="statLate" class="text-xl font-bold text-amber-600">0 คน</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-100 shadow-xs flex items-center space-x-4">
+                    <div class="p-3 bg-teal-50 text-teal-600 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">ขออนุญาตออกก่อนเวลา</p>
+                        <h4 id="statLeave" class="text-xl font-bold text-teal-600">0 รายการ</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Column Layout: Attendance & Early Leave Requests -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Column Left: Attendance Sheets (8 cols) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 lg:col-span-7">
+                    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">📝 บันทึกการเข้าเรียนประจำวัน</h3>
+                            <p class="text-xs text-slate-500">เลือกสถานะการมาเรียนของนักเรียน ชั้น ม.4/1</p>
+                        </div>
+                        <div class="flex items-center space-x-2 text-xs bg-slate-100 p-1 rounded-lg">
+                            <span class="px-2.5 py-1 bg-white shadow-xs rounded-md font-semibold text-indigo-900">คาบโฮมรูม (เช้า)</span>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-xs text-slate-400 font-semibold border-b border-slate-100">
+                                    <th class="pb-3 w-16">รหัส</th>
+                                    <th class="pb-3">นักเรียน</th>
+                                    <th class="pb-3 text-center">สถานะการเข้าเรียน</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Generated Dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Column Right: Early Leave Approvals (5 cols) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 lg:col-span-5">
+                    <div class="mb-6 pb-4 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800 text-base">🔔 รายการขอออกนอกโรงเรียนก่อนเวลา</h3>
+                        <p class="text-xs text-slate-500">ตรวจสอบและอนุมัติคำขอออกนอกสถานที่จากผู้ปกครอง</p>
+                    </div>
+
+                    <div id="teacherLeaveRequests" class="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+                        <!-- Generated Dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PARENT VIEW ==================== -->
+        <div id="view-parent" class="space-y-8 hidden">
+            <!-- Student Information Cards & Performance -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Child Overview & Quick Form -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-gradient-to-br from-indigo-800 to-indigo-950 text-white rounded-xl p-6 shadow-md relative overflow-hidden">
+                        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-indigo-700 rounded-full opacity-20"></div>
+                        <h3 class="text-sm font-semibold text-indigo-300">บุตรหลานในการดูแล</h3>
+                        <div class="flex items-center space-x-4 mt-4">
+                            <div class="w-14 h-14 bg-white/10 rounded-full border border-white/20 flex items-center justify-center text-2xl font-bold">👦</div>
+                            <div>
+                                <h4 class="font-bold text-base">นายกิตติพงษ์ แก้วมณี</h4>
+                                <p class="text-xs text-indigo-200">เลขประจำตัว: ST001 | ชั้น ม.4/1</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 pt-6 border-t border-indigo-700/50 flex justify-between text-xs">
+                            <div>
+                                <p class="text-indigo-300">ความเกี่ยวข้อง</p>
+                                <p class="font-bold mt-1">บิดา (นายสมชาย)</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-indigo-300">เบอร์โทรศัพท์</p>
+                                <p class="font-bold mt-1">081-234-5678</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Create Request Form (Direct Parent Request) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                        <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2">
+                            <span>✍️ เขียนใบขอออกนอกโรงเรียนใหม่</span>
+                        </h3>
+                        <form id="parentRequestForm" onsubmit="handleParentRequestSubmit(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">วันที่ขอออก</label>
+                                <input type="date" id="p_leaveDate" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1 font-medium">เวลาที่ขอออก</label>
+                                    <input type="time" id="p_leaveTime" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-500 mb-1 font-medium">เดินทางกลับโดย</label>
+                                    <select id="p_returnType" onchange="togglePickupField('parent')" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <option value="ผู้ปกครองมารับ">ผู้ปกครองมารับ</option>
+                                        <option value="กลับเอง">กลับเอง</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="p_pickupContainer">
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">ชื่อผู้มารับ (หากไม่ใช่พ่อ)</label>
+                                <input type="text" id="p_pickupPerson" placeholder="ระบุชื่อผู้มารับ" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">เหตุผลความจำเป็น</label>
+                                <textarea id="p_reason" rows="3" placeholder="ระบุเหตุผล เช่น ไปหาหมอตามนัด" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition shadow-xs">
+                                ส่งใบขออนุญาต (อนุมัติทันที)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Column Right: Child Attendance Calendar & Pending Approval List -->
+                <div class="lg:col-span-8 space-y-6">
+                    <!-- Section: Pending Approvals (Student requested, waiting for parent to confirm) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-base">⚠️ คำขอจากนักเรียนที่รอการยืนยันจากท่าน</h3>
+                            <span class="px-2 py-0.5 bg-amber-50 text-amber-600 text-xs rounded-full font-medium">ต้องดำเนินการ</span>
+                        </div>
+                        <div id="parentPendingRequests" class="space-y-4">
+                            <!-- Generated Dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Section: Child's Attendance & Outing History -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-base">📅 ประวัติการเข้าเรียนและขอออกนอกโรงเรียน</h3>
+                        </div>
+                        
+                        <!-- History Tabs -->
+                        <div class="flex space-x-2 border-b border-slate-100 pb-3 text-xs">
+                            <button onclick="switchParentHistoryTab('attendance')" id="tabParentAttendance" class="px-3.5 py-1.5 font-semibold text-indigo-600 bg-indigo-50 rounded-lg">ประวัติการเช็คชื่อเข้าเรียน</button>
+                            <button onclick="switchParentHistoryTab('leave')" id="tabParentLeave" class="px-3.5 py-1.5 font-semibold text-slate-500 hover:bg-slate-50 rounded-lg">ประวัติใบอนุญาตออกนอกสถานที่</button>
+                        </div>
+
+                        <!-- Tab contents -->
+                        <div id="parentHistoryContainer" class="mt-4 overflow-x-auto text-xs">
+                            <!-- Generated dynamically based on tab -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STUDENT VIEW ==================== -->
+        <div id="view-student" class="space-y-8 hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Form to Request Leave -->
+                <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                    <div class="mb-4 pb-3 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-800 text-base">📝 กรอกใบขอออกนอกโรงเรียนก่อนเวลา</h3>
+                        <p class="text-xs text-slate-500">หลังจากส่งแล้ว ระบบจะแจ้งเตือนไปที่ไลน์/ผู้ปกครองเพื่อให้สิทธิ์อนุมัติ</p>
+                    </div>
+
+                    <form id="studentRequestForm" onsubmit="handleStudentRequestSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1 font-medium">วันที่ต้องการขอออก</label>
+                            <input type="date" id="s_leaveDate" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">เวลาที่ขอออก</label>
+                                <input type="time" id="s_leaveTime" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">การเดินทางกลับ</label>
+                                <select id="s_returnType" onchange="togglePickupField('student')" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="ผู้ปกครองมารับ">ผู้ปกครองมารับ</option>
+                                    <option value="กลับเอง">กลับเอง</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="s_pickupContainer">
+                            <label class="block text-xs text-slate-500 mb-1 font-medium">ชื่อผู้ปกครอง/ผู้มารับ</label>
+                            <input type="text" id="s_pickupPerson" placeholder="ระบุชื่อผู้ปกครองที่มารับ" class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1 font-medium">เหตุผลความจำเป็น</label>
+                            <textarea id="s_reason" rows="3" placeholder="ระบุเหตุผลความจำเป็น เช่น รู้สึกไข้ขึ้น ปวดศีรษะอย่างรุนแรง" required class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition shadow-xs">
+                            ส่งใบคำขอไปที่ผู้ปกครอง
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right: QR Code GatePass & My Requests Tracker -->
+                <div class="lg:col-span-7 space-y-6">
+                    <!-- Status & QR Code Pass -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 flex flex-col items-center justify-center text-center">
+                        <h3 class="font-bold text-slate-800 text-sm mb-2">บัตรผ่านประตูโรงเรียน (GatePass QR)</h3>
+                        <p class="text-xs text-slate-400 mb-6 max-w-sm">แสดง QR Code นี้ให้ รปภ. ตรวจสแกนเมื่อได้รับอนุมัติให้ออกจากโรงเรียนแล้ว</p>
+                        
+                        <div id="studentQRCodeContainer" class="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 w-full max-w-xs relative">
+                            <!-- Dynamically displays QR Code status -->
+                        </div>
+                    </div>
+
+                    <!-- Leaves List Tracker -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                        <h3 class="font-bold text-slate-800 text-sm mb-4">📝 ประวัติและสถานะใบขอออกก่อนเวลา</h3>
+                        <div id="studentRequestsList" class="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+                            <!-- Generated Dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SECURITY GUARD VIEW ==================== -->
+        <div id="view-security" class="space-y-8 hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Check-out Scanner Simulator -->
+                <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-100 p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="mb-4 pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-base">🔍 ตรวจสอบและสแกนบัตรผ่านประตู</h3>
+                            <p class="text-xs text-slate-500">พิมพ์รหัสประจำตัวนักเรียน หรือกดสแกนจากรายการอนุมัติเพื่อตรวจสิทธิ์</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1 font-medium">รหัสประจำตัวนักเรียน (ST001 - ST005)</label>
+                                <div class="flex space-x-2">
+                                    <input type="text" id="sec_studentSearch" placeholder="ระบุ เช่น ST001" class="w-full text-sm p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase font-semibold">
+                                    <button onclick="handleSecuritySearch()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-lg transition shadow-xs shrink-0">
+                                        ตรวจสถานะ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Security Verification Status UI (Dynamically populated) -->
+                    <div id="securitySearchResult" class="mt-6 p-4 bg-slate-50 border border-slate-100 rounded-xl flex-grow flex flex-col items-center justify-center text-center min-h-[220px]">
+                        <div class="text-slate-400">
+                            <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0a8 8 0 11-16 0 8 8 0 0116 0z"></path></svg>
+                            <p class="text-xs">กรุณากรอกรหัสนักเรียน หรือสแกนจากกล่องด้านขวาเพื่อตรวจสอบข้อมูลอนุมัติผ่านทาง</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Approved Outings List for Quick Access -->
+                <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                    <div class="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">🟢 รายชื่อที่อนุมัติให้ออกได้วันนี้</h3>
+                            <p class="text-xs text-slate-500">สามารถกดเพื่อนำข้อมูลขึ้นตรวจสอบได้อย่างรวดเร็ว</p>
+                        </div>
+                        <span id="secApprovedCount" class="px-2.5 py-0.5 bg-emerald-50 text-emerald-600 text-xs rounded-full font-bold">0 คน</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="text-slate-400 font-semibold border-b border-slate-100">
+                                    <th class="pb-3">รหัส/ชื่อ</th>
+                                    <th class="pb-3">เวลาที่ขอออก</th>
+                                    <th class="pb-3">ผู้รับ/การเดินทาง</th>
+                                    <th class="pb-3">สถานะปล่อยตัว</th>
+                                    <th class="pb-3 text-right">ดำเนินการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="securityQuickList" class="divide-y divide-slate-50">
+                                <!-- Generated Dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-400">
+        <p>© 2026 Smart School Guard - พัฒนาระบบโดยทีมพัฒนาเทคโนโลยีสารสนเทศ</p>
+    </footer>
+
+    <!-- Scripts for Logic & Reactivity -->
+    <script>
+        // --- 1. MOCK DATA INITIALIZATION ---
+        const DEFAULT_STUDENTS = [
+            { id: "ST001", name: "นายกิตติพงษ์ แก้วมณี", class: "ม.4/1", parentName: "นายสมชาย แก้วมณี", parentPhone: "081-234-5678", avatar: "👦", parentId: "P001" },
+            { id: "ST002", name: "นางสาวศิริพร บุญช่วย", class: "ม.4/1", parentName: "นางจันทร์เพ็ญ บุญช่วย", parentPhone: "089-876-5432", avatar: "👧", parentId: "P002" },
+            { id: "ST003", name: "นายธนกร รุ่งเรือง", class: "ม.4/1", parentName: "นายวิทยา รุ่งเรือง", parentPhone: "082-345-6789", avatar: "👦", parentId: "P003" },
+            { id: "ST004", name: "นางสาวณิชา ทองดี", class: "ม.4/1", parentName: "นางนงลักษณ์ ทองดี", parentPhone: "085-111-2222", avatar: "👧", parentId: "P004" },
+            { id: "ST005", name: "นายอนันต์ ยอดรักษ์", class: "ม.4/1", parentName: "นายอำนาจ ยอดรักษ์", parentPhone: "086-333-4444", avatar: "👦", parentId: "P005" }
+        ];
+
+        const DEFAULT_ATTENDANCE = [
+            { id: 1, studentId: "ST001", date: getTodayDateString(), period: 1, subject: "โฮมรูม", status: "มาเรียน", recordedBy: "ครูวิมล แสงงาม" },
+            { id: 2, studentId: "ST002", date: getTodayDateString(), period: 1, subject: "โฮมรูม", status: "มาเรียน", recordedBy: "ครูวิมล แสงงาม" },
+            { id: 3, studentId: "ST003", date: getTodayDateString(), period: 1, subject: "โฮมรูม", status: "สาย", recordedBy: "ครูวิมล แสงงาม" },
+            { id: 4, studentId: "ST004", date: getTodayDateString(), period: 1, subject: "โฮมรูม", status: "มาเรียน", recordedBy: "ครูวิมล แสงงาม" },
+            { id: 5, studentId: "ST005", date: getTodayDateString(), period: 1, subject: "โฮมรูม", status: "มาเรียน", recordedBy: "ครูวิมล แสงงาม" }
+        ];
+
+        const DEFAULT_LEAVE_REQUESTS = [
+            {
+                requestId: 101,
+                studentId: "ST002",
+                requestDate: getTodayDateString(),
+                leaveTime: "14:30",
+                reason: "ฟันคุดอักเสบ ต้องไปพบทันตแพทย์ตามนัดของ รพ.ศิริราช",
+                returnType: "ผู้ปกครองมารับ",
+                pickupPerson: "นางจันทร์เพ็ญ บุญช่วย (มารดา)",
+                parentApproved: true,
+                teacherApproved: true,
+                actualExitTime: null,
+                status: "Approved" // Pending Parent, Pending Teacher, Approved, Departed, Rejected
+            },
+            {
+                requestId: 102,
+                studentId: "ST003",
+                requestDate: getTodayDateString(),
+                leaveTime: "15:00",
+                reason: "กลับไปช่วยงานที่บ้านเนื่องจากญาติเดินทางมาจากต่างประเทศ",
+                returnType: "กลับเอง",
+                pickupPerson: "",
+                parentApproved: true,
+                teacherApproved: false,
+                actualExitTime: null,
+                status: "Pending Teacher"
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            students: [],
+            attendance: [],
+            leaveRequests: [],
+            currentRole: 'teacher',
+            parentActiveTab: 'attendance' // or 'leave'
+        };
+
+        // Initialize state
+        function initApp() {
+            if (localStorage.getItem('smart_school_students')) {
+                state.students = JSON.parse(localStorage.getItem('smart_school_students'));
+                state.attendance = JSON.parse(localStorage.getItem('smart_school_attendance'));
+                state.leaveRequests = JSON.parse(localStorage.getItem('smart_school_leaveRequests'));
+            } else {
+                resetMockData();
+                return;
+            }
+            render();
+        }
+
+        function resetMockData() {
+            localStorage.setItem('smart_school_students', JSON.stringify(DEFAULT_STUDENTS));
+            localStorage.setItem('smart_school_attendance', JSON.stringify(DEFAULT_ATTENDANCE));
+            localStorage.setItem('smart_school_leaveRequests', JSON.stringify(DEFAULT_LEAVE_REQUESTS));
+            state.students = [...DEFAULT_STUDENTS];
+            state.attendance = [...DEFAULT_ATTENDANCE];
+            state.leaveRequests = [...DEFAULT_LEAVE_REQUESTS];
+            showToast("🔄 รีเซ็ตข้อมูลจำลองระบบเรียบร้อยแล้ว", "info");
+            render();
+        }
+
+        function saveState() {
+            localStorage.setItem('smart_school_students', JSON.stringify(state.students));
+            localStorage.setItem('smart_school_attendance', JSON.stringify(state.attendance));
+            localStorage.setItem('smart_school_leaveRequests', JSON.stringify(state.leaveRequests));
+        }
+
+        // Helper: Get Today Date
+        function getTodayDateString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            let mm = today.getMonth() + 1;
+            let dd = today.getDate();
+            if (dd < 10) dd = '0' + dd;
+            if (mm < 10) mm = '0' + mm;
+            return yyyy + '-' + mm + '-' + dd;
+        }
+
+        // Helper: Format Thai Date
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '';
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const year = parseInt(parts[0]) + 543;
+            const month = months[parseInt(parts[1]) - 1];
+            const day = parseInt(parts[2]);
+            return `${day} ${month} ${year}`;
+        }
+
+        // Toast Messages
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `flex items-center p-4 rounded-lg shadow-md border text-sm transition duration-300 transform translate-y-2 pointer-events-auto max-w-sm `;
+            
+            if (type === 'success') {
+                toast.className += 'bg-emerald-50 border-emerald-200 text-emerald-800';
+            } else if (type === 'warning') {
+                toast.className += 'bg-amber-50 border-amber-200 text-amber-800';
+            } else if (type === 'error') {
+                toast.className += 'bg-rose-50 border-rose-200 text-rose-800';
+            } else {
+                toast.className += 'bg-indigo-50 border-indigo-200 text-indigo-800';
+            }
+
+            toast.innerHTML = `
+                <div class="mr-3">
+                    ${type === 'success' ? '✅' : type === 'warning' ? '⚠️' : type === 'error' ? '❌' : 'ℹ️'}
+                </div>
+                <div class="font-medium">${message}</div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- 2. SWITCH ROLE SYSTEM ---
+        function switchRole(role) {
+            state.currentRole = role;
+            
+            // Hide all views
+            document.getElementById('view-teacher').classList.add('hidden');
+            document.getElementById('view-parent').classList.add('hidden');
+            document.getElementById('view-student').classList.add('hidden');
+            document.getElementById('view-security').classList.add('hidden');
+
+            // Show current role view
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+
+            // Update Header Icon & Title
+            const roleIcon = document.getElementById('roleIconContainer');
+            const roleLabel = document.getElementById('roleLabel');
+            const roleTitle = document.getElementById('roleTitle');
+            const roleDesc = document.getElementById('roleDesc');
+
+            if (role === 'teacher') {
+                roleIcon.className = "w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-indigo-50 text-indigo-600";
+                roleIcon.innerHTML = "👨‍🏫";
+                roleLabel.className = "text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider bg-indigo-100 text-indigo-800";
+                roleLabel.innerText = "ฝ่ายปกครอง / ครูวิมล แสงงาม";
+                roleTitle.innerText = "ระบบจัดการชั้นเรียน ม.4/1";
+                roleDesc.innerText = "คุณกำลังเช็คสถานะการเข้าเรียน และมีอำนาจการอนุมัติปล่อยตัวนักเรียนออกจากโรงเรียน";
+            } else if (role === 'parent') {
+                roleIcon.className = "w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-emerald-50 text-emerald-600";
+                roleIcon.innerHTML = "👪";
+                roleLabel.className = "text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider bg-emerald-100 text-emerald-800";
+                roleLabel.innerText = "ผู้ปกครอง / นายสมชาย แก้วมณี";
+                roleTitle.innerText = "ศูนย์ติดตามของลูก (นายกิตติพงษ์)";
+                roleDesc.innerText = "คุณสามารถดูแลประวัติเรียน ร้องขอยื่นใบลาออกก่อนเวลา หรือกดยืนยันเมื่อลูกของคุณเป็นคนยื่นใบคำขอด้วยตนเอง";
+            } else if (role === 'student') {
+                roleIcon.className = "w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-amber-50 text-amber-600";
+                roleIcon.innerHTML = "🎒";
+                roleLabel.className = "text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider bg-amber-100 text-amber-800";
+                roleLabel.innerText = "นักเรียน / นายกิตติพงษ์ แก้วมณี";
+                roleTitle.innerText = "หน้าเว็บแอปนักเรียน";
+                roleDesc.innerText = "ตรวจสอบประวัติของตัวเอง หรือขออนุญาตออกนอกโรงเรียนก่อนเวลาได้จากส่วนนี้";
+                
+                // Prefill student dates
+                document.getElementById('s_leaveDate').value = getTodayDateString();
+            } else if (role === 'security') {
+                roleIcon.className = "w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-slate-100 text-slate-600";
+                roleIcon.innerHTML = "👮";
+                roleLabel.className = "text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider bg-slate-200 text-slate-800";
+                roleLabel.innerText = "เจ้าหน้าที่ รปภ. ประตูหน้า";
+                roleTitle.innerText = "ระบบตรวจสอบและอนุญาตผ่านทางประตู";
+                roleDesc.innerText = "กรุณาตรวจสอบใบอนุญาตให้ชัดเจนก่อนกด 'ปล่อยตัว' นักเรียนเพื่อเป็นหลักฐานความปลอดภัย";
+            }
+
+            // Sync selectors if switched via header selector
+            document.getElementById('roleSelector').value = role;
+
+            render();
+        }
+
+        // Form control helper
+        function togglePickupField(prefix) {
+            const returnTypeVal = document.getElementById(`${prefix === 'parent' ? 'p' : 's'}_returnType`).value;
+            const container = document.getElementById(`${prefix === 'parent' ? 'p' : 's'}_pickupContainer`);
+            if (returnTypeVal === 'กลับเอง') {
+                container.classList.add('hidden');
+            } else {
+                container.classList.remove('hidden');
+            }
+        }
+
+        // --- 3. RENDER ALL COMPONENTS ---
+        function render() {
+            renderTeacherDashboard();
+            renderParentDashboard();
+            renderStudentDashboard();
+            renderSecurityDashboard();
+        }
+
+        // ==================== A. TEACHER MODULE ====================
+        function renderTeacherDashboard() {
+            // Count stats for teacher
+            const absentCount = state.attendance.filter(a => a.date === getTodayDateString() && a.status === 'ขาด').length;
+            const lateCount = state.attendance.filter(a => a.date === getTodayDateString() && a.status === 'สาย').length;
+            const leaveCount = state.leaveRequests.filter(l => l.requestDate === getTodayDateString()).length;
+
+            document.getElementById('statAbsent').innerText = `${absentCount} คน`;
+            document.getElementById('statLate').innerText = `${lateCount} คน`;
+            document.getElementById('statLeave').innerText = `${leaveCount} รายการ`;
+
+            // Draw Attendance Table
+            const tbody = document.getElementById('attendanceTableBody');
+            tbody.innerHTML = '';
+
+            state.students.forEach(student => {
+                // Find attendance record for today
+                const attRecord = state.attendance.find(a => a.studentId === student.id && a.date === getTodayDateString());
+                const currentStatus = attRecord ? attRecord.status : 'ยังไม่ได้เช็ค';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-4 text-xs font-bold text-slate-400">${student.id}</td>
+                    <td class="py-4">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xl">${student.avatar}</span>
+                            <div>
+                                <h5 class="font-semibold text-slate-800 leading-tight">${student.name}</h5>
+                                <p class="text-xs text-slate-400">เบอร์ผู้ปกครอง: ${student.parentPhone}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 text-center">
+                        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                            <button onclick="updateAttendance('${student.id}', 'มาเรียน')" class="px-2.5 py-1 text-xs font-medium rounded-md transition ${currentStatus === 'มาเรียน' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}">มาเรียน</button>
+                            <button onclick="updateAttendance('${student.id}', 'สาย')" class="px-2.5 py-1 text-xs font-medium rounded-md transition ${currentStatus === 'สาย' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}">สาย</button>
+                            <button onclick="updateAttendance('${student.id}', 'ขาด')" class="px-2.5 py-1 text-xs font-medium rounded-md transition ${currentStatus === 'ขาด' ? 'bg-rose-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}">ขาด</button>
+                            <button onclick="updateAttendance('${student.id}', 'ลา')" class="px-2.5 py-1 text-xs font-medium rounded-md transition ${currentStatus === 'ลา' ? 'bg-indigo-500 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}">ลา</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Draw Leave Requests for Teacher
+            const requestsContainer = document.getElementById('teacherLeaveRequests');
+            requestsContainer.innerHTML = '';
+
+            // Filter requests that are at least approved by parent or submitted by parent, but not yet actioned by guard (Pending Teacher)
+            const pendingTeacherList = state.leaveRequests.filter(r => r.status === 'Pending Teacher');
+
+            if (pendingTeacherList.length === 0) {
+                requestsContainer.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <span class="text-3xl text-slate-300">🌴</span>
+                        <p class="text-xs text-slate-400 mt-2">ไม่มีใบคำขอที่รอการอนุมัติในขณะนี้</p>
+                    </div>
+                `;
+            } else {
+                pendingTeacherList.forEach(req => {
+                    const student = state.students.find(s => s.id === req.studentId);
+                    const div = document.createElement('div');
+                    div.className = "p-4 bg-slate-50 border border-slate-100 rounded-xl space-y-3 relative hover:shadow-xs transition";
+                    div.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-2xl">${student ? student.avatar : '👦'}</span>
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-sm">${student ? student.name : 'นักเรียน'}</h4>
+                                    <p class="text-xs text-indigo-700 font-semibold">${student ? student.class : ''} • เวลาออก: ${req.leaveTime} น.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] rounded-md font-bold">รอครูอนุมัติ</span>
+                        </div>
+                        <div class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-100">
+                            <p class="font-semibold text-slate-400 mb-0.5">เหตุผลความจำเป็น:</p>
+                            <p class="text-slate-700">${req.reason}</p>
+                        </div>
+                        <div class="text-xs text-slate-400 flex justify-between items-center">
+                            <span>ผู้ปกครองยืนยัน: <span class="text-emerald-600 font-bold">✅ อนุมัติแล้ว</span></span>
+                            <span>รูปแบบ: <strong class="text-slate-700">${req.returnType}</strong></span>
+                        </div>
+                        <div class="flex space-x-2 pt-1">
+                            <button onclick="approveRequestByTeacher(${req.requestId}, true)" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg transition">
+                                👍 อนุมัติการออก
+                            </button>
+                            <button onclick="approveRequestByTeacher(${req.requestId}, false)" class="px-3.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold text-xs rounded-lg transition">
+                                ปฏิเสธ
+                            </button>
+                        </div>
+                    `;
+                    requestsContainer.appendChild(div);
+                });
+            }
+        }
+
+        function updateAttendance(studentId, status) {
+            const today = getTodayDateString();
+            const attIndex = state.attendance.findIndex(a => a.studentId === studentId && a.date === today);
+
+            if (attIndex !== -1) {
+                state.attendance[attIndex].status = status;
+            } else {
+                state.attendance.push({
+                    id: state.attendance.length + 1,
+                    studentId: studentId,
+                    date: today,
+                    period: 1,
+                    subject: "โฮมรูม",
+                    status: status,
+                    recordedBy: "ครูวิมล แสงงาม"
+                });
+            }
+
+            // Mock Notification Feature
+            if (status === 'ขาด') {
+                const student = state.students.find(s => s.id === studentId);
+                showToast(`🔔 ส่ง SMS แจ้งผู้ปกครองของ ${student.name} เรียบร้อยแล้ว`, "warning");
+            } else {
+                showToast(`บันทึกสถานะของ ${studentId} เป็น "${status}" แล้ว`);
+            }
+
+            saveState();
+            render();
+        }
+
+        function approveRequestByTeacher(requestId, isApproved) {
+            const index = state.leaveRequests.findIndex(r => r.requestId === requestId);
+            if (index !== -1) {
+                if (isApproved) {
+                    state.leaveRequests[index].teacherApproved = true;
+                    state.leaveRequests[index].status = 'Approved';
+                    showToast("👍 ครูอนุมัติใบคำขอแล้ว นักเรียนสามารถสแกนออกจากโรงเรียนได้");
+                } else {
+                    state.leaveRequests[index].status = 'Rejected';
+                    showToast("❌ ปฏิเสธคำขอเรียบร้อยแล้ว", "error");
+                }
+                saveState();
+                render();
+            }
+        }
+
+
+        // ==================== B. PARENT MODULE ====================
+        function renderParentDashboard() {
+            // Parent acts on ST001's behalf (Gittipong)
+            const parentChildId = "ST001";
+            const childDetails = state.students.find(s => s.id === parentChildId);
+
+            // Display Pending requests from ST001 that need Parent approval
+            const pendingParentContainer = document.getElementById('parentPendingRequests');
+            pendingParentContainer.innerHTML = '';
+
+            const pendingParentList = state.leaveRequests.filter(r => r.studentId === parentChildId && r.status === 'Pending Parent');
+
+            if (pendingParentList.length === 0) {
+                pendingParentContainer.innerHTML = `
+                    <div class="text-center py-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <p class="text-xs text-slate-400">🎉 ไม่มีคำขออนุญาตจากบุตรหลานที่ค้างอยู่</p>
+                    </div>
+                `;
+            } else {
+                pendingParentList.forEach(req => {
+                    const div = document.createElement('div');
+                    div.className = "p-4 border-l-4 border-amber-500 bg-slate-50 rounded-r-xl space-y-3";
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between text-xs">
+                            <div>
+                                <p class="font-bold text-slate-800">วันที่: ${formatThaiDate(req.requestDate)}</p>
+                                <p class="text-amber-700 font-bold">ลูกระบุเวลาออก: ${req.leaveTime} น.</p>
+                            </div>
+                            <span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-md font-semibold">รอผู้ปกครองกดยืนยัน</span>
+                        </div>
+                        <div class="text-xs bg-white p-2.5 rounded-lg border border-slate-100">
+                            <p class="font-medium text-slate-400">เหตุผลที่ลูกระบุ:</p>
+                            <p class="text-slate-800 mt-0.5 font-medium">"${req.reason}"</p>
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            รูปแบบเดินทางกลับ: <span class="font-semibold text-slate-800">${req.returnType} ${req.pickupPerson ? `(ผู้รับ: ${req.pickupPerson})` : ''}</span>
+                        </div>
+                        <div class="flex space-x-2 pt-1">
+                            <button onclick="approveRequestByParent(${req.requestId}, true)" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg transition">
+                                ✅ ยืนยันคำขออนุญาตของลูก
+                            </button>
+                            <button onclick="approveRequestByParent(${req.requestId}, false)" class="px-3.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold text-xs rounded-lg transition">
+                                ไม่อนุญาต
+                            </button>
+                        </div>
+                    `;
+                    pendingParentContainer.appendChild(div);
+                });
+            }
+
+            // Draw History tab contents
+            const historyContainer = document.getElementById('parentHistoryContainer');
+            historyContainer.innerHTML = '';
+
+            if (state.parentActiveTab === 'attendance') {
+                const childAtts = state.attendance.filter(a => a.studentId === parentChildId).reverse();
+                if (childAtts.length === 0) {
+                    historyContainer.innerHTML = `<p class="text-slate-400 py-4 text-center">ไม่มีข้อมูลการลงเวลาเรียน</p>`;
+                } else {
+                    let tableHTML = `
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-400 border-b border-slate-100 pb-2">
+                                    <th class="pb-2">วันที่</th>
+                                    <th class="pb-2">วิชา/คาบ</th>
+                                    <th class="pb-2">สถานะ</th>
+                                    <th class="pb-2">ผู้เช็คชื่อ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                    `;
+                    childAtts.forEach(att => {
+                        let badgeColor = "bg-emerald-50 text-emerald-800";
+                        if (att.status === 'สาย') badgeColor = "bg-amber-50 text-amber-800";
+                        if (att.status === 'ขาด') badgeColor = "bg-rose-50 text-rose-800 font-bold";
+                        if (att.status === 'ลา') badgeColor = "bg-indigo-50 text-indigo-800";
+
+                        tableHTML += `
+                            <tr class="hover:bg-slate-50/55 transition">
+                                <td class="py-2.5 font-medium">${formatThaiDate(att.date)}</td>
+                                <td class="py-2.5">${att.subject} (คาบที่ ${att.period})</td>
+                                <td class="py-2.5">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeColor}">${att.status}</span>
+                                </td>
+                                <td class="py-2.5 text-slate-500">${att.recordedBy}</td>
+                            </tr>
+                        `;
+                    });
+                    tableHTML += `</tbody></table>`;
+                    historyContainer.innerHTML = tableHTML;
+                }
+            } else {
+                const childLeaves = state.leaveRequests.filter(l => l.studentId === parentChildId).reverse();
+                if (childLeaves.length === 0) {
+                    historyContainer.innerHTML = `<p class="text-slate-400 py-4 text-center">ไม่มีข้อมูลการขอออกก่อนเวลา</p>`;
+                } else {
+                    let tableHTML = `
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-400 border-b border-slate-100 pb-2">
+                                    <th class="pb-2">วันที่ยื่นเรื่อง</th>
+                                    <th class="pb-2">เวลาออก</th>
+                                    <th class="pb-2">เหตุผล</th>
+                                    <th class="pb-2">สถานะใบคำขอ</th>
+                                    <th class="pb-2">เวลาเดินทางจริง</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                    `;
+                    childLeaves.forEach(req => {
+                        let statusBadge = '';
+                        if (req.status === 'Pending Parent') statusBadge = '<span class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded font-bold">รอพ่ออนุมัติ</span>';
+                        else if (req.status === 'Pending Teacher') statusBadge = '<span class="px-2 py-0.5 bg-amber-50 text-indigo-700 rounded font-bold">รอครูอนุมัติ</span>';
+                        else if (req.status === 'Approved') statusBadge = '<span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded font-bold">อนุมัติแล้ว</span>';
+                        else if (req.status === 'Departed') statusBadge = '<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded font-semibold">ออกนอกโรงเรียนแล้ว</span>';
+                        else if (req.status === 'Rejected') statusBadge = '<span class="px-2 py-0.5 bg-rose-50 text-rose-600 rounded font-bold">ไม่อนุมัติ</span>';
+
+                        tableHTML += `
+                            <tr class="hover:bg-slate-50/55 transition">
+                                <td class="py-2.5 font-medium">${formatThaiDate(req.requestDate)}</td>
+                                <td class="py-2.5">${req.leaveTime} น.</td>
+                                <td class="py-2.5 text-slate-600 max-w-xs truncate" title="${req.reason}">${req.reason}</td>
+                                <td class="py-2.5">${statusBadge}</td>
+                                <td class="py-2.5 text-slate-500 font-semibold">${req.actualExitTime ? req.actualExitTime : '-'}</td>
+                            </tr>
+                        `;
+                    });
+                    tableHTML += `</tbody></table>`;
+                    historyContainer.innerHTML = tableHTML;
+                }
+            }
+        }
+
+        function switchParentHistoryTab(tab) {
+            state.parentActiveTab = tab;
+            const tabAtt = document.getElementById('tabParentAttendance');
+            const tabLeave = document.getElementById('tabParentLeave');
+
+            if (tab === 'attendance') {
+                tabAtt.className = "px-3.5 py-1.5 font-semibold text-indigo-600 bg-indigo-50 rounded-lg";
+                tabLeave.className = "px-3.5 py-1.5 font-semibold text-slate-500 hover:bg-slate-50 rounded-lg";
+            } else {
+                tabAtt.className = "px-3.5 py-1.5 font-semibold text-slate-500 hover:bg-slate-50 rounded-lg";
+                tabLeave.className = "px-3.5 py-1.5 font-semibold text-indigo-600 bg-indigo-50 rounded-lg";
+            }
+            renderParentDashboard();
+        }
+
+        function approveRequestByParent(requestId, isApproved) {
+            const index = state.leaveRequests.findIndex(r => r.requestId === requestId);
+            if (index !== -1) {
+                if (isApproved) {
+                    state.leaveRequests[index].parentApproved = true;
+                    state.leaveRequests[index].status = 'Pending Teacher';
+                    showToast("✅ คุณพ่อยืนยันความปลอดภัยแล้ว ส่งต่อให้ฝ่ายปกครองพิจารณา");
+                } else {
+                    state.leaveRequests[index].status = 'Rejected';
+                    showToast("❌ ผู้ปกครองไม่อนุมัติคำขอออกก่อนเวลา", "error");
+                }
+                saveState();
+                render();
+            }
+        }
+
+        function handleParentRequestSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('p_leaveDate').value;
+            const time = document.getElementById('p_leaveTime').value;
+            const reason = document.getElementById('p_reason').value;
+            const returnType = document.getElementById('p_returnType').value;
+            const pickupPerson = document.getElementById('p_pickupPerson').value;
+
+            const newReq = {
+                requestId: Date.now(),
+                studentId: "ST001", // Mapped to Gittipong
+                requestDate: date,
+                leaveTime: time,
+                reason: reason,
+                returnType: returnType,
+                pickupPerson: returnType === 'กลับเอง' ? '' : (pickupPerson || "ผู้ปกครอง (บิดา)"),
+                parentApproved: true,
+                teacherApproved: false,
+                actualExitTime: null,
+                status: 'Pending Teacher' // Moves straight to teacher since parent submits
+            };
+
+            state.leaveRequests.push(newReq);
+            saveState();
+            showToast("✅ ส่งใบคำขอออกเรียบร้อยแล้ว (ได้รับสิทธิ์อนุมัติจากผู้ปกครองทันที)");
+            
+            // Reset form
+            document.getElementById('parentRequestForm').reset();
+            document.getElementById('p_leaveDate').value = getTodayDateString();
+            togglePickupField('parent');
+            render();
+        }
+
+        // ==================== C. STUDENT MODULE ====================
+        function renderStudentDashboard() {
+            const studentId = "ST001"; // Fixed to login student in simulator
+            
+            // Draw My Requests Tracker List
+            const studentReqContainer = document.getElementById('studentRequestsList');
+            studentReqContainer.innerHTML = '';
+
+            const myRequests = state.leaveRequests.filter(r => r.studentId === studentId).reverse();
+
+            if (myRequests.length === 0) {
+                studentReqContainer.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 text-xs">
+                        คุณยังไม่เคยยื่นขอใบผ่านทางออกนอกโรงเรียน
+                    </div>
+                `;
+            } else {
+                myRequests.forEach(req => {
+                    const div = document.createElement('div');
+                    div.className = "p-3.5 bg-slate-50 border border-slate-100 rounded-lg flex items-center justify-between text-xs";
+                    
+                    let statusLabel = '';
+                    if (req.status === 'Pending Parent') {
+                        statusLabel = '<span class="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded">รอผู้ปกครองกดยอมรับ</span>';
+                    } else if (req.status === 'Pending Teacher') {
+                        statusLabel = '<span class="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">ผู้ปกครองยอมรับแล้ว รอครูอนุมัติ</span>';
+                    } else if (req.status === 'Approved') {
+                        statusLabel = '<span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">ครูอนุมัติแล้ว สแกนออกได้!</span>';
+                    } else if (req.status === 'Departed') {
+                        statusLabel = '<span class="font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">เดินทางพ้นโรงเรียนแล้ว</span>';
+                    } else if (req.status === 'Rejected') {
+                        statusLabel = '<span class="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">ใบคำขอถูกปฏิเสธ</span>';
+                    }
+
+                    div.innerHTML = `
+                        <div>
+                            <p class="font-bold text-slate-700">วันที่ออก: ${formatThaiDate(req.requestDate)} เวลา: ${req.leaveTime} น.</p>
+                            <p class="text-slate-400 mt-0.5">เหตุผล: ${req.reason}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            ${statusLabel}
+                        </div>
+                    `;
+                    studentReqContainer.appendChild(div);
+                });
+            }
+
+            // Draw QR Code GatePass UI based on latest request status
+            const qrContainer = document.getElementById('studentQRCodeContainer');
+            qrContainer.innerHTML = '';
+
+            // Find the active request (Approved but not departed, or pending)
+            const activeReq = state.leaveRequests.find(r => r.studentId === studentId && r.status !== 'Departed' && r.status !== 'Rejected');
+
+            if (!activeReq) {
+                qrContainer.innerHTML = `
+                    <div class="text-slate-300 text-6xl">📭</div>
+                    <p class="text-xs text-slate-400 font-semibold mt-4">ไม่มีคำขอหรือใบผ่านประตูที่กำลังใช้งานในวันนี้</p>
+                `;
+            } else if (activeReq.status === 'Pending Parent') {
+                qrContainer.innerHTML = `
+                    <div class="w-32 h-32 bg-slate-200 rounded flex items-center justify-center filter blur-xs">
+                        <svg class="w-16 h-16 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0a8 8 0 11-16 0 8 8 0 0116 0z"></path></svg>
+                    </div>
+                    <div class="absolute inset-0 bg-white/70 flex flex-col items-center justify-center p-4">
+                        <span class="text-amber-600 text-xl font-bold">🔒 ล็อกไว้ก่อน</span>
+                        <p class="text-[10px] text-slate-500 mt-1">ผู้ปกครองต้องกดยืนยันใบผ่านทางในเครื่องก่อน</p>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Pending Teacher') {
+                qrContainer.innerHTML = `
+                    <div class="w-32 h-32 bg-slate-200 rounded flex items-center justify-center filter blur-xs">
+                        <svg class="w-16 h-16 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0a8 8 0 11-16 0 8 8 0 0116 0z"></path></svg>
+                    </div>
+                    <div class="absolute inset-0 bg-white/70 flex flex-col items-center justify-center p-4">
+                        <span class="text-indigo-600 text-xl font-bold">⏳ รอครูอนุมัติ</span>
+                        <p class="text-[10px] text-slate-500 mt-1">ใบรับรองได้รับลายเซ็นผู้ปกครองแล้ว กำลังรอฝ่ายปกครองสแกน</p>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Approved') {
+                // Generates a mock visual QR Code
+                qrContainer.innerHTML = `
+                    <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+                        <div class="grid grid-cols-5 gap-1.5 w-32 h-32 bg-indigo-950 p-2.5 rounded text-white font-mono text-[8px] overflow-hidden select-none">
+                            <div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div><div class="bg-transparent"></div><div class="bg-white rounded-xs"></div>
+                            <div class="bg-white rounded-xs"></div><div class="bg-transparent"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div>
+                            <div class="bg-transparent"></div><div class="bg-white rounded-xs"></div><div class="bg-transparent"></div><div class="bg-transparent"></div><div class="bg-transparent"></div>
+                            <div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div><div class="bg-transparent"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div>
+                            <div class="bg-white rounded-xs"></div><div class="bg-transparent"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div><div class="bg-white rounded-xs"></div>
+                        </div>
+                    </div>
+                    <span class="mt-4 text-emerald-600 font-bold text-xs flex items-center gap-1">
+                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+                        พร้อมผ่านประตูโรงเรียนได้
+                    </span>
+                    <p class="text-[10px] text-slate-400 mt-1">รหัสอ้างอิง: GATE-${activeReq.requestId}</p>
+                `;
+            }
+        }
+
+        function handleStudentRequestSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('s_leaveDate').value;
+            const time = document.getElementById('s_leaveTime').value;
+            const reason = document.getElementById('s_reason').value;
+            const returnType = document.getElementById('s_returnType').value;
+            const pickupPerson = document.getElementById('s_pickupPerson').value;
+
+            const newReq = {
+                requestId: Date.now(),
+                studentId: "ST001",
+                requestDate: date,
+                leaveTime: time,
+                reason: reason,
+                returnType: returnType,
+                pickupPerson: returnType === 'กลับเอง' ? '' : (pickupPerson || "ผู้ปกครอง"),
+                parentApproved: false,
+                teacherApproved: false,
+                actualExitTime: null,
+                status: 'Pending Parent' // Wait for Parent to approve in our system
+            };
+
+            state.leaveRequests.push(newReq);
+            saveState();
+            showToast("📤 ส่งใบคำขอแล้ว ระบบส่งไลน์แจ้งพ่อแม่กดอนุมัติ!");
+            
+            // Reset form
+            document.getElementById('studentRequestForm').reset();
+            document.getElementById('s_leaveDate').value = getTodayDateString();
+            togglePickupField('student');
+            render();
+        }
+
+        // ==================== D. SECURITY MODULE ====================
+        function renderSecurityDashboard() {
+            // Counter of active approved outings today
+            const approvedCount = state.leaveRequests.filter(r => r.requestDate === getTodayDateString() && r.status === 'Approved').length;
+            document.getElementById('secApprovedCount').innerText = `${approvedCount} คน`;
+
+            // Draw Security Table List
+            const tbody = document.getElementById('securityQuickList');
+            tbody.innerHTML = '';
+
+            const todayLeaves = state.leaveRequests.filter(r => r.requestDate === getTodayDateString());
+
+            if (todayLeaves.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center py-8 text-slate-400">วันนี้ไม่มีประวัติข้อมูลความประสงค์ออกจากสถานศึกษา</td>
+                    </tr>
+                `;
+            } else {
+                todayLeaves.forEach(req => {
+                    const student = state.students.find(s => s.id === req.studentId);
+                    
+                    let statusBtn = '';
+                    if (req.status === 'Approved') {
+                        statusBtn = `<button onclick="loadSecurityScan('${student.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg text-[10px] transition">ตรวจผ่านทาง</button>`;
+                    } else if (req.status === 'Departed') {
+                        statusBtn = `<span class="text-[10px] font-bold text-slate-400">ออกเรียบร้อยแล้ว</span>`;
+                    } else if (req.status === 'Pending Parent') {
+                        statusBtn = `<span class="text-[10px] font-semibold text-amber-600">รอพ่อแม่อนุมัติ</span>`;
+                    } else if (req.status === 'Pending Teacher') {
+                        statusBtn = `<span class="text-[10px] font-semibold text-indigo-600">รอฝ่ายปกครองอนุมัติ</span>`;
+                    } else if (req.status === 'Rejected') {
+                        statusBtn = `<span class="text-[10px] font-bold text-rose-500">คำขอถูกไม่อนุมัติ</span>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition border-b border-slate-50';
+                    tr.innerHTML = `
+                        <td class="py-3 font-medium">
+                            <span class="font-bold text-slate-700">${student ? student.id : ''}</span><br>
+                            <span class="text-slate-500 font-normal">${student ? student.name : ''}</span>
+                        </td>
+                        <td class="py-3 font-bold text-indigo-800">${req.leaveTime} น.</td>
+                        <td class="py-3 text-slate-600">
+                            <strong>${req.returnType}</strong><br>
+                            <span class="text-[10px] text-slate-400">${req.pickupPerson || 'กลับโดยยานพาหนะตนเอง'}</span>
+                        </td>
+                        <td class="py-3">
+                            ${req.actualExitTime ? `<span class="text-xs text-indigo-600 font-bold">⏱️ ออกเวลา: ${req.actualExitTime.split(' ')[1]} น.</span>` : '<span class="text-xs text-slate-400">-</span>'}
+                        </td>
+                        <td class="py-3 text-right">
+                            ${statusBtn}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function handleSecuritySearch() {
+            const studentId = document.getElementById('sec_studentSearch').value.trim().toUpperCase();
+            if (!studentId) {
+                showToast("กรุณากรอกรหัสนักเรียนก่อนตรวจสิทธิ์", "warning");
+                return;
+            }
+            loadSecurityScan(studentId);
+        }
+
+        function loadSecurityScan(studentId) {
+            const resultDiv = document.getElementById('securitySearchResult');
+            const student = state.students.find(s => s.id === studentId);
+
+            if (!student) {
+                resultDiv.innerHTML = `
+                    <div class="text-rose-500 p-4">
+                        <span class="text-4xl">❌</span>
+                        <h4 class="font-bold mt-2 text-sm">ไม่พบรหัสนักเรียนนี้ในสารบบ</h4>
+                        <p class="text-xs text-slate-400 mt-1">กรุณาตรวจสอบชื่อรหัสให้ตรงกับบัตรผ่าน หรือบัตรนักเรียน</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Find if there is an approved request for today
+            const activeReq = state.leaveRequests.find(r => r.studentId === studentId && r.requestDate === getTodayDateString());
+
+            if (!activeReq) {
+                resultDiv.innerHTML = `
+                    <div class="p-4">
+                        <div class="text-2xl mb-2">${student.avatar}</div>
+                        <h4 class="font-bold text-slate-800 text-sm">${student.name} (${student.class})</h4>
+                        <div class="mt-4 p-3 bg-rose-50 text-rose-800 text-xs rounded-xl border border-rose-200">
+                            <strong>⛔ ไม่มีใบขอออกก่อนเวลาในวันนี้</strong><br>
+                            นักเรียนท่านนี้ไม่มีความประสงค์หรือทำใบคำขออนุญาตออกนอกสถานที่ในวันที่กำหนด
+                        </div>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Pending Parent' || activeReq.status === 'Pending Teacher') {
+                resultDiv.innerHTML = `
+                    <div class="p-4">
+                        <div class="text-2xl mb-2">${student.avatar}</div>
+                        <h4 class="font-bold text-slate-800 text-sm">${student.name} (${student.class})</h4>
+                        <div class="mt-4 p-3 bg-amber-50 text-amber-800 text-xs rounded-xl border border-amber-200">
+                            <strong>⚠️ คำขอยังไม่ได้รับการอนุมัติอย่างสมบูรณ์</strong><br>
+                            สถานะปัจจุบัน: ${activeReq.status === 'Pending Parent' ? 'ผู้ปกครองยังไม่ได้ยอมรับร่วมกัน' : 'รอครูเวรฝ่ายปกครองพิจารณาความปลอดภัย'}
+                        </div>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Rejected') {
+                resultDiv.innerHTML = `
+                    <div class="p-4">
+                        <div class="text-2xl mb-2">${student.avatar}</div>
+                        <h4 class="font-bold text-slate-800 text-sm">${student.name} (${student.class})</h4>
+                        <div class="mt-4 p-3 bg-rose-50 text-rose-800 text-xs rounded-xl border border-rose-200">
+                            <strong>⛔ ฝ่ายปกครองไม่อนุมัติให้ออก</strong><br>
+                            คำขอได้รับการตอบปฏิเสธจากอาจารย์ที่ปรึกษาหรือผู้พิจารณา เนื่องจากเหตุผลขัดต่อความปลอดภัย
+                        </div>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Departed') {
+                resultDiv.innerHTML = `
+                    <div class="p-4">
+                        <div class="text-2xl mb-2">${student.avatar}</div>
+                        <h4 class="font-bold text-slate-800 text-sm">${student.name} (${student.class})</h4>
+                        <div class="mt-4 p-3 bg-indigo-50 text-indigo-800 text-xs rounded-xl border border-indigo-200">
+                            <strong>⏱️ นักเรียนเดินทางออกจากโรงเรียนไปแล้ว</strong><br>
+                            บันทึกการออกเวลา: ${activeReq.actualExitTime}
+                        </div>
+                    </div>
+                `;
+            } else if (activeReq.status === 'Approved') {
+                resultDiv.innerHTML = `
+                    <div class="p-4 space-y-4">
+                        <div class="flex items-center space-x-3 text-left">
+                            <span class="text-3xl bg-indigo-50 p-2 rounded-xl">${student.avatar}</span>
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">${student.name}</h4>
+                                <p class="text-xs text-slate-500">ระดับชั้น: ${student.class} • ผู้ปกครอง: ${student.parentName}</p>
+                            </div>
+                        </div>
+                        <div class="p-3 bg-emerald-50 text-emerald-800 text-left text-xs rounded-xl border border-emerald-200 space-y-1">
+                            <p class="font-bold">✅ ใบผ่านทางได้รับการอนุมัติเรียบร้อย</p>
+                            <p><strong>เวลาขอออก:</strong> ${activeReq.leaveTime} น. | <strong>เดินทางกลับ:</strong> ${activeReq.returnType}</p>
+                            ${activeReq.pickupPerson ? `<p><strong>ผู้มารับ:</strong> ${activeReq.pickupPerson}</p>` : ''}
+                            <p class="text-slate-500 mt-1"><strong>เหตุผลออกนอกโรงเรียน:</strong> ${activeReq.reason}</p>
+                        </div>
+                        <button onclick="confirmGuardDeparture(${activeReq.requestId})" class="w-full py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold text-xs rounded-xl transition shadow-md">
+                            🚪 บันทึกและยืนยันปล่อยตัวนักเรียน
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function confirmGuardDeparture(requestId) {
+            const index = state.leaveRequests.findIndex(r => r.requestId === requestId);
+            if (index !== -1) {
+                const now = new Date();
+                const timeString = now.toTimeString().substring(0, 5);
+                const fullDateTimeStr = `${formatThaiDate(getTodayDateString())} เวลา ${timeString} น.`;
+
+                state.leaveRequests[index].status = 'Departed';
+                state.leaveRequests[index].actualExitTime = fullDateTimeStr;
+
+                showToast(`🚪 บันทึกการออกเรียบร้อย! ส่งการแจ้งเตือนการกลับบ้านไปยังไลน์ผู้ปกครองแล้ว`);
+                saveState();
+                render();
+                
+                // Clear Security search/scan panel
+                document.getElementById('securitySearchResult').innerHTML = `
+                    <div class="text-emerald-600 p-4">
+                        <span class="text-4xl">✅</span>
+                        <h4 class="font-bold mt-2 text-sm">ปล่อยตัวสำเร็จและบันทึกเวลาจริงเรียบร้อย</h4>
+                        <p class="text-xs text-slate-400 mt-1">พร้อมสำหรับตรวจรหัสถัดไป</p>
+                    </div>
+                `;
+            }
+        }
+
+
+        // Window Onload Starter
+        window.onload = function() {
+            initApp();
+            switchRole('teacher'); // Default role to view first
+        }
+    </script>
+</body>
+</html>
